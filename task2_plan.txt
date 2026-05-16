@@ -1,0 +1,86 @@
+Task 2 — The Server Commander: Full Plan
+
+Overview:
+Provision a cloud virtual server, secure it, install a web server, and host a "Welcome to DecodeLabs" page.
+
+Goals / Deliverables:
+- A running Linux VM (Ubuntu or Amazon Linux) with a public IP or DNS.
+- SSH access configured using keypairs.
+- Web server (Apache or Nginx) installed and serving a custom welcome page.
+- Firewall / Security Group rules permitting only required traffic (SSH, HTTP/HTTPS).
+- Basic hardening: updates, non-root SSH user, firewall, automatic updates or patch procedure.
+- Documentation: steps performed, IP/DNS, SSH key fingerprint, verification commands.
+
+Prerequisites:
+- Cloud account (AWS/Azure) with rights to create VMs and security groups.
+- Local terminal with `ssh` and cloud CLI (optional): `aws` or `az`.
+- SSH keypair (create with `ssh-keygen` if needed).
+
+Step-by-step Plan:
+1) Prepare environment
+   - Create or confirm cloud account. Install CLI if desired.
+   - Generate SSH keypair: `ssh-keygen -t ed25519 -C "decode-task2"`.
+
+2) Launch VM
+   - Choose image: Ubuntu LTS (20.04/22.04) or Amazon Linux 2.
+   - Choose instance size: t2.micro / B1s for free-tier/testing.
+   - Attach SSH public key at launch (or use cloud console to add later).
+   - Configure security group: allow inbound `22` (SSH) from your IP, `80` (HTTP) from 0.0.0.0/0, optional `443`.
+   - Allocate public IP / Elastic IP (optional) and note DNS/IP.
+
+3) Connect via SSH
+   - Example: `ssh -i ~/.ssh/decode_key ubuntu@PUBLIC_IP`
+   - Verify user and key fingerprint: `ssh-keygen -lf /path/to/key.pub`.
+
+4) Initial hardening & updates
+   - Update packages: `sudo apt update && sudo apt upgrade -y` (Ubuntu) or `sudo yum update -y` (Amazon Linux).
+   - Create non-root sudo user: `sudo adduser devops && sudo usermod -aG sudo devops`.
+   - Disable root SSH login and password auth: edit `/etc/ssh/sshd_config` (`PermitRootLogin no`, `PasswordAuthentication no`) then `sudo systemctl reload sshd`.
+
+5) Install Web Server (choose one)
+   - Apache (Ubuntu): `sudo apt install -y apache2` then `sudo systemctl enable --now apache2`.
+   - Nginx (Ubuntu): `sudo apt install -y nginx` then `sudo systemctl enable --now nginx`.
+
+6) Host Welcome Page
+   - Replace default index with custom content:
+     - Apache: `/var/www/html/index.html`
+     - Nginx: `/var/www/html/index.html` or `/usr/share/nginx/html/index.html`
+   - Create a simple HTML containing "Welcome to DecodeLabs" and any project info.
+
+7) Verify
+   - From local machine, `curl http://PUBLIC_IP` or open in browser.
+   - Check service status: `sudo systemctl status apache2` or `sudo systemctl status nginx`.
+
+8) Secure networking
+   - Keep SSH restricted to your IP in security group.
+   - Optionally enable UFW (Ubuntu): `sudo ufw allow OpenSSH`, `sudo ufw allow 'WWW'`, `sudo ufw enable`.
+
+9) Persistence and recovery
+   - Create snapshots or AMI of the configured instance for recovery.
+   - Document backup steps.
+
+10) Optional extras (recommended)
+   - Configure a domain name and point DNS to the public IP.
+   - Install SSL (Let's Encrypt / Certbot) and serve via HTTPS.
+   - Enable basic monitoring (CloudWatch / Azure Monitor) and logs collection.
+   - Add automated updates or a patching playbook (Ansible script).
+
+Testing & Acceptance Criteria:
+- SSH login as non-root user using keypair.
+- `curl http://PUBLIC_IP` returns the custom welcome page.
+- Security group only permits required ports.
+- Documented steps with commands and IP/DNS included.
+
+Deliverables to submit:
+- `task2_plan.txt` (this file)
+- Screenshot or `curl` output of the welcome page.
+- Instance details: provider, instance-id, public IP, SSH user, key fingerprint.
+- Short README describing what you did and verification commands.
+
+Estimated time: 1.5–3 hours (depends on familiarity and provider latency).
+
+Notes:
+- Use infrastructure-as-code (Terraform) if you want repeatability; include config as optional extra.
+- For AWS EC2, key steps are: keypair -> security group -> launch instance -> connect -> configure.
+
+End of plan.
